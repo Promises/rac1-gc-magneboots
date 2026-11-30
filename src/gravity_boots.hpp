@@ -31,6 +31,14 @@ constexpr float kHoldDistance = 2.5f;
 // Going Commando's jumps on one (its states 59, 109, 110 hold gravity whatever the distance), until
 // he lands or this many frames have gone by; then the world's.
 constexpr int kAirHoldFrames = 90;
+// In the air, held, with no magnetic surface on the line of its gravity under him (the probe, cast
+// along it, finds none at any distance: he has gone past the side of a narrow track), its gravity
+// stays only this many frames, enough to cross a gap in the track; then the world's. Held for the
+// whole kAirHoldFrames, that gravity pulled him on away from everything: off the side of a track
+// upside down, up into the sky for a second and a half. Going Commando's own magnet flag wants a
+// magnetic surface under him (within 2.5, UpdateHeroGroundMaterialFlags at hero+0x348): it never
+// pulls him toward one that is not there.
+constexpr int kOffSurfaceFrames = 20;
 // Held, on the ground and tilted more than 45 degrees from upright (its normal's z below this), he
 // keeps the surface's gravity on any ground, magnetic or not, as Ratchet & Clank's magnet walk does
 // (resolve_hero_gravity_mode is 1 in state 0x3F whatever the ground; 0x3F gives way to the run only
@@ -56,6 +64,9 @@ public:
         }
     }
 
+    // The flag as it was before it was hidden (0 when it was clear, or already hidden).
+    std::int16_t saved() const { return m_saved; }
+
     MagnetFlagHidden(const MagnetFlagHidden&) = delete;
     MagnetFlagHidden& operator=(const MagnetFlagHidden&) = delete;
 
@@ -72,14 +83,16 @@ private:
 // a weapon, a jump). The boots off, the surface lets go of him. Made before the flag is hidden: when
 // the flag was really set and the boots on, a take-off asked for meanwhile is withdrawn, which is
 // what the game itself does with the flag set (it never asks). The item code acts on the request
-// later in the tick, outside the state change, so withdrawing it here is in time.
+// later in the tick, outside the state change, so withdrawing it here is in time. `flag` is the flag
+// as the game set it (magnet_flag_as_set): a state change can come from inside his item update,
+// where the mod hides the flag too.
 template <class Memory>
 class BootsKeptOn {
 public:
-    BootsKeptOn(const Memory& memory, std::uint32_t hero)
+    BootsKeptOn(const Memory& memory, std::uint32_t hero, std::int16_t flag)
         : m_memory(memory),
           m_hero(hero),
-          m_watch(memory.template read<std::int16_t>(hero + kMagnetFlag) != 0 &&
+          m_watch(flag != 0 &&
                   memory.template read<std::int32_t>(hero + kFeetItem) == kMagnebootsItem &&
                   memory.template read<std::int32_t>(hero + kRestoreFeetItem) == 0) {}
 
@@ -97,6 +110,12 @@ private:
     std::uint32_t m_hero;
     bool m_watch;
 };
+
+// The flag as the game set it: what memory reads, or, while his item update hides it
+// (MagnetFlagHidden around update_equipped_items), the value hidden there. A state change made
+// from inside his item update (a weapon's update turning the first-person look, state 0x1, into
+// LOOK_RELEASE_WAIT 0x1E the tick it starts) reads the hidden 0 otherwise.
+inline std::int16_t magnet_flag_as_set(std::int16_t read, std::int16_t hidden) { return read != 0 ? read : hidden; }
 
 // The state the game asked for, as Going Commando would have it: its own on plain ground.
 inline std::int32_t plain_ground_state(std::int32_t state) {
@@ -141,6 +160,12 @@ struct Vec3 {
     float length() const { return std::sqrt(x * x + y * y + z * z); }
 };
 
+// Whether a magnetic surface is anywhere on the probe's line under him (its gravity's line, up to
+// 48 units), not only within kHoldDistance: high in a jump over the track he is still above it.
+inline bool over_surface(const Probe& p) {
+    return !p.in_vehicle && p.ground_type == kMagneticGround && p.ground_distance >= 0.0f;
+}
+
 // A normal the game can pull against: about unit length.
 inline bool usable(const Vec3& n) {
     const float l = n.length();
@@ -155,7 +180,8 @@ inline bool keeps_tilted(const Probe& p, int air_frames, const Vec3& normal) {
 
 // The surface's gravity, from one update to the next: on a magnetic surface within kHoldDistance,
 // on any ground tilted past 45 degrees he is on while held (keeps_tilted), and on, with that
-// surface's normal, through the air until he lands elsewhere or kAirHoldFrames.
+// surface's normal, through the air until he lands elsewhere, kAirHoldFrames go by or he has been
+// kOffSurfaceFrames with no magnetic surface under him (over_surface).
 class SurfaceHold {
 public:
     // After his update: what the probe found, his frames in the air and the probe's normal.
@@ -164,15 +190,20 @@ public:
         m_found = m_magnetic || (m_active && keeps_tilted(probe, air_frames, normal));
         if (m_found) {
             m_active = true;
+            m_off_surface = 0;
             if (usable(normal)) {
                 m_normal = normal;
             }
             return;
         }
         if (m_active && air_frames > 0 && air_frames <= kAirHoldFrames && !probe.in_vehicle) {
-            return;  // off the surface, in the air: its gravity stays
+            m_off_surface = over_surface(probe) ? 0 : m_off_surface + 1;
+            if (m_off_surface <= kOffSurfaceFrames) {
+                return;  // off the surface, in the air, over it or not for long: its gravity stays
+            }
         }
         m_active = false;
+        m_off_surface = 0;
     }
 
     bool active() const { return m_active; }
@@ -193,6 +224,8 @@ private:
     bool m_active = false;
     bool m_found = false;
     bool m_magnetic = false;
+    // Updates in a row, in the air and held, with no magnetic surface under him.
+    int m_off_surface = 0;
     Vec3 m_normal{0.0f, 0.0f, 1.0f};
 };
 

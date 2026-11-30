@@ -15,7 +15,8 @@
 //                                       45 degrees he walks on while held (as the magnet walk), and
 //                                       on through a jump or a step off its edge until he lands
 //                                       (SurfaceHold)
-//   rac1.player.update_equipped_items   his items, flag hidden: no lock on weapons or quick select
+//   rac1.player.update_equipped_items   his items, flag hidden: no lock on weapons or quick select (a
+//                                       state change his weapons make in it is told the flag as set)
 //   rac1.player.set_planar_velocity     the edge assist (edge_assist.hpp, setting "edge_assist"):
 //                                       his run's velocity on a magnetic surface, just set, turned
 //                                       along an edge ahead before his movement and collision use it
@@ -41,6 +42,9 @@ struct State {
     mb::Disc disc{};
     // The magnetic surface's gravity from one update to the next (gravity_boots.hpp).
     mb::SurfaceHold hold;
+    // The Magneboots flag as the game set it while his item update has it hidden (0 otherwise):
+    // a state change from inside that update (a weapon's) reads it here (BootsKeptOn).
+    std::int16_t items_flag = 0;
     // The edge assist, and its setting (read again when the launcher changes it).
     mb::EdgeAssist assist;
     bool edge_assist = true;
@@ -151,14 +155,17 @@ void load(openrac::Mod& mod) {
         if (mb::already_there(asked, m.read<std::int32_t>(hero + mb::kHeroState))) {
             return 0;
         }
-        // Made first, so it sees the flag as it really is, and gone last.
-        const mb::BootsKeptOn<openrac::Memory> boots(m, hero);
+        // Made first, so it sees the flag as the game set it, and gone last.
+        const mb::BootsKeptOn<openrac::Memory> boots(
+            m, hero, mb::magnet_flag_as_set(m.read<std::int16_t>(hero + mb::kMagnetFlag), state().items_flag));
         const Hidden hidden(m, hero);
         return original(mb::plain_ground_state(asked), force);
     });
 
     // Its gravity pulls against the ground normal, which the probe clears when it finds nothing
-    // (off an edge, high in a jump): the surface's, remembered, stands in.
+    // (off an edge, high in a jump): the surface's, remembered, stands in, and the probe's line
+    // (gravity_dir, which that clearing turned to the world's down) is put back along it, so the
+    // next probe looks for the surface where the gravity pulls him.
     mod.hook<rac1::Hero_ResolveGravityMode>([](auto original) -> std::int32_t {
         const std::int32_t mode = original();
         if (mode != 0 || !state().hold.active()) {
@@ -171,13 +178,22 @@ void load(openrac::Mod& mod) {
             m.write(hero + mb::kGroundNormal, n.x);
             m.write(hero + mb::kGroundNormal + 4, n.y);
             m.write(hero + mb::kGroundNormal + 8, n.z);
+            m.write(hero + mb::kGravityDir, -n.x);
+            m.write(hero + mb::kGravityDir + 4, -n.y);
+            m.write(hero + mb::kGravityDir + 8, -n.z);
         }
         return 1;
     });
 
+    // The weapons' updates run in it, and some change his state there: the first-person look
+    // (state 0x1) becomes LOOK_RELEASE_WAIT (0x1E) the tick it starts with a gun in hand. Those
+    // state changes are told the flag as it was (items_flag), or the Magneboots would come off.
     mod.hook<rac1::Hero_UpdateEquippedItems>([](auto original) {
-        const Hidden hidden(memory(), state().disc.hero);
+        State& s = state();
+        const Hidden hidden(memory(), s.disc.hero);
+        s.items_flag = hidden.saved();
         original();
+        s.items_flag = 0;
     });
 
     // Set by the run's movement (hero_update_movement, every level's copy of it) before the run
@@ -198,4 +214,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("gc-magneboots", "1.0.3", load)
+OPENRAC_MOD_CPP("gc-magneboots", "1.0.4", load)

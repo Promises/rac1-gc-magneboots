@@ -30,10 +30,14 @@ Everything that makes the magnet walk hangs on one flag, the hero's "held by the
   them (`enter_move_state`, the flag hidden from the state change);
 - **unlocks his items** (`update_equipped_items`, the flag hidden from it);
 - **keeps the Magneboots on** through those state changes: with the flag hidden, the game would put
-  back the foot item he wore before them (the Grindboots) at every step or shot on the surface;
+  back the foot item he wore before them (the Grindboots) at every step or shot on the surface, and
+  at the first-person look with a gun in hand (the weapon's update, inside his item update, turns
+  the look into its aiming state; the state change is told the flag as it was there);
 - **gives his gravity Going Commando's rule** (`resolve_gravity_mode`): the surface's while a
   magnetic surface is within 2.5 units under him, and on through the air off it, with its normal
-  remembered, until he lands or 1.5 seconds have gone by;
+  remembered (and the ground probe looking along it), until he lands, 1.5 seconds have gone by, or
+  he has been a third of a second with no magnetic surface under him: past the side of a track
+  upside down, it lets go and he falls, instead of being pulled on up into the sky;
 - **keeps that gravity on any ground tilted more than 45 degrees** he walks on while held, magnetic
   or not, as the magnet walk does: the pad under the Oltanis elevator he rides upside down at the
   top of a magnetic track no longer drops him through it;

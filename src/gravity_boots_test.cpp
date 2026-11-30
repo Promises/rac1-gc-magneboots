@@ -123,6 +123,47 @@ void the_hold_ends_on_other_ground_or_after_a_while() {
     check(!h.active(), "into a vehicle: let go");
 }
 
+void off_the_side_of_the_track_the_hold_lets_go() {
+    // Upside down under a track (its normal the world's down), a double jump that drifts past its
+    // side: the probe, cast along the held gravity, finds no magnetic surface any more.
+    SurfaceHold h;
+    const Vec3 ceiling{0.0f, 0.0f, -1.0f};
+    h.update({kMagneticGround, 0.0f, true, false}, 0, ceiling);
+    int air = 1;
+    for (; air <= kOffSurfaceFrames; ++air) {
+        h.update({-1, 32.0f, true, false}, air, Vec3{});
+    }
+    check(h.active(), "a moment past the side: still held");
+    h.update({0, 6.0f, true, false}, air, Vec3{});
+    check(!h.active(), "longer past it (rock beyond, not magnetic): let go, long before kAirHoldFrames");
+    check(air < kAirHoldFrames, "well short of the air hold");
+}
+
+void over_the_track_or_across_a_gap_the_hold_stays() {
+    SurfaceHold h;
+    const Vec3 wall{1.0f, 0.0f, 0.0f};
+    h.update({kMagneticGround, 0.0f, true, false}, 0, wall);
+    int air = 1;
+    // High in a jump over it: the track still under him, farther than kHoldDistance.
+    for (; air <= 40; ++air) {
+        h.update({kMagneticGround, 6.0f, true, false}, air, Vec3{});
+    }
+    check(h.active() && !h.found(), "over the track, 6 units off it: held all along");
+    // A gap in the track, shorter than kOffSurfaceFrames, then the track again.
+    for (int i = 0; i < kOffSurfaceFrames; ++i, ++air) {
+        h.update({-1, 32.0f, true, false}, air, Vec3{});
+    }
+    h.update({kMagneticGround, 3.0f, true, false}, air++, Vec3{});
+    check(h.active(), "across a gap: held");
+    for (int i = 0; i < kOffSurfaceFrames; ++i, ++air) {
+        h.update({-1, 32.0f, true, false}, air, Vec3{});
+    }
+    check(h.active(), "the count starts again after the track was under him");
+    check(over_surface({kMagneticGround, 40.0f, true, false}) && !over_surface({kMagneticGround, -1.0f, true, false}) &&
+              !over_surface({1, 2.0f, true, false}) && !over_surface({kMagneticGround, 1.0f, true, true}),
+          "over_surface");
+}
+
 void a_bad_normal_is_not_remembered() {
     SurfaceHold h;
     h.update({kMagneticGround, 0.0f, true, false}, 0, Vec3{0, 0, 1});
@@ -177,7 +218,7 @@ void the_boots_stay_on_through_a_state_change_on_the_surface() {
     b.write(kHero + kMagnetFlag, std::int16_t{1});
     b.write(kHero + kFeetItem, kMagnebootsItem);
     {
-        const BootsKeptOn<Buffer> boots(b, kHero);
+        const BootsKeptOn<Buffer> boots(b, kHero, flag(b));
         const MagnetFlagHidden<Buffer> hidden(b, kHero);
         game_state_change(b);
         check(restore(b) == 1, "the game asks for the take-off with the flag hidden");
@@ -190,7 +231,7 @@ void off_the_surface_the_boots_come_off_as_ever() {
     Buffer b;
     b.write(kHero + kFeetItem, kMagnebootsItem);
     {
-        const BootsKeptOn<Buffer> boots(b, kHero);
+        const BootsKeptOn<Buffer> boots(b, kHero, flag(b));
         const MagnetFlagHidden<Buffer> hidden(b, kHero);
         game_state_change(b);
     }
@@ -203,11 +244,43 @@ void a_take_off_asked_for_before_stands() {
     b.write(kHero + kFeetItem, kMagnebootsItem);
     b.write(kHero + kRestoreFeetItem, std::int32_t{1});
     {
-        const BootsKeptOn<Buffer> boots(b, kHero);
+        const BootsKeptOn<Buffer> boots(b, kHero, flag(b));
         const MagnetFlagHidden<Buffer> hidden(b, kHero);
         game_state_change(b);
     }
     check(restore(b) == 1, "a request from before the state change is left alone");
+}
+
+void the_flag_as_set_through_the_item_update() {
+    check(magnet_flag_as_set(1, 0) == 1, "read: as read");
+    check(magnet_flag_as_set(0, 1) == 1, "hidden by the item update: the hidden value");
+    check(magnet_flag_as_set(0, 0) == 0, "clear: clear");
+}
+
+// The first-person look with a gun: the weapon's update, inside his item update (the flag hidden
+// there), turns LOOK into LOOK_RELEASE_WAIT; the state change must still keep the boots on.
+void the_boots_stay_on_through_a_state_change_from_the_item_update() {
+    Buffer b;
+    b.write(kHero + kMagnetFlag, std::int16_t{1});
+    b.write(kHero + kFeetItem, kMagnebootsItem);
+    {
+        const MagnetFlagHidden<Buffer> items(b, kHero);
+        {
+            // What 1.0.3 did: the flag read as it is, hidden, so nothing watched.
+            const BootsKeptOn<Buffer> boots(b, kHero, flag(b));
+            const MagnetFlagHidden<Buffer> hidden(b, kHero);
+            game_state_change(b);
+        }
+        check(restore(b) == 1, "read under the item update's hiding: the take-off stood (the bug)");
+        b.write(kHero + kRestoreFeetItem, std::int32_t{0});
+        {
+            const BootsKeptOn<Buffer> boots(b, kHero, magnet_flag_as_set(flag(b), items.saved()));
+            const MagnetFlagHidden<Buffer> hidden(b, kHero);
+            game_state_change(b);
+        }
+        check(restore(b) == 0, "told the flag as set: the take-off is withdrawn");
+    }
+    check(flag(b) == 1, "and the flag is back after the item update");
 }
 
 void other_foot_items_are_left_alone() {
@@ -215,7 +288,7 @@ void other_foot_items_are_left_alone() {
     b.write(kHero + kMagnetFlag, std::int16_t{1});
     b.write(kHero + kFeetItem, std::int32_t{0x1D});
     {
-        const BootsKeptOn<Buffer> boots(b, kHero);
+        const BootsKeptOn<Buffer> boots(b, kHero, flag(b));
         b.write(kHero + kRestoreFeetItem, std::int32_t{1});  // the Grindboots' own take-off
     }
     check(restore(b) == 1, "the Grindboots' take-off stands");
@@ -229,12 +302,16 @@ int main() {
     the_surface_holds_within_2_5();
     the_hold_lasts_through_a_jump_until_landing();
     the_hold_ends_on_other_ground_or_after_a_while();
+    off_the_side_of_the_track_the_hold_lets_go();
+    over_the_track_or_across_a_gap_the_hold_stays();
     a_bad_normal_is_not_remembered();
     the_hold_goes_on_over_tilted_plain_ground();
     tilted_plain_ground_never_starts_a_hold();
     the_boots_stay_on_through_a_state_change_on_the_surface();
     off_the_surface_the_boots_come_off_as_ever();
     a_take_off_asked_for_before_stands();
+    the_flag_as_set_through_the_item_update();
+    the_boots_stay_on_through_a_state_change_from_the_item_update();
     other_foot_items_are_left_alone();
     if (failures == 0) {
         std::printf("gravity_boots: all passed\n");

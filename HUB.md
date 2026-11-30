@@ -21,7 +21,8 @@ the surface. The item keeps its name.
 ## How to use it
 
 Nothing new to learn: on a magnetic surface, play as you would on any ground. Run with the stick,
-jump and double jump with X, and use your weapons and quick select.
+jump and double jump with X, look and aim in first person with L1, and use your weapons and quick
+select. Jump off the side of a track and miss it, and Ratchet falls as anywhere else.
 
 **Edge assist.** Running makes a narrow magnetic track easy to run off, so the mod helps: running
 at an edge, Ratchet is turned along it. To step off on purpose, keep pushing straight out over the
