@@ -189,6 +189,39 @@ void the_hold_goes_on_over_tilted_plain_ground() {
     check(!h.active() && !h.found(), "30 degrees from upright, plain ground: let go");
 }
 
+void plain_rock_behind_a_raised_track_lets_go() {
+    // Orxon's ceiling track: magnetic, facing down at z = 58, standing 0.8 proud of the plain rock
+    // ceiling beside it (z = 58.8). Off its edge he drops onto the rock.
+    SurfaceHold h;
+    const Vec3 ceiling{0.0f, 0.0f, -1.0f};
+    h.update({kMagneticGround, 0.0f, true, false, {310.0f, 329.0f, 58.0f}}, 0, ceiling);
+    check(h.active(), "on the track: held");
+    for (int air = 1; air <= 8; ++air) {
+        h.update({0, 0.8f, true, false, {310.5f, 328.5f, 58.8f}}, air, ceiling);
+    }
+    check(h.active(), "off the edge, in the air: still held (over the rock, not long)");
+    h.update({0, 0.0f, true, false, {310.6f, 328.4f, 58.8f}}, 0, ceiling);
+    check(!h.active(), "landed on the rock 0.8 behind the track: let go, he falls");
+}
+
+void flush_plain_ground_is_followed_where_it_goes() {
+    // A plain pad flush with the end of a wall track, curving away a little each step: held all the
+    // way, as the plane follows him.
+    SurfaceHold h;
+    const Vec3 wall{1.0f, 0.0f, 0.0f};
+    h.update({kMagneticGround, 0.0f, true, false, {0.0f, 0.0f, 0.0f}}, 0, wall);
+    for (int i = 1; i <= 10; ++i) {
+        h.update({0, 0.0f, true, false, {0.1f * static_cast<float>(i), 0.0f, 0.15f * static_cast<float>(i)}}, 0, wall);
+        check(h.active() && h.found(), "flush plain ground, step by step: held");
+    }
+    h.update({0, 0.0f, true, false, {1.0f + 0.25f, 0.0f, 1.5f}}, 0, wall);
+    check(h.active(), "a step of 0.25: flush still");
+    h.update({0, 0.0f, true, false, {1.25f + 0.5f, 0.0f, 1.5f}}, 0, wall);
+    check(!h.active(), "a step of 0.5 down onto plain ground: let go");
+    check(flush({0.0f, 0.0f, 0.3f}, {}, Vec3{0.0f, 0.0f, 1.0f}) && !flush({0.0f, 0.0f, 0.31f}, {}, Vec3{0.0f, 0.0f, 1.0f}),
+          "flush: within kFlushStep of the plane");
+}
+
 void tilted_plain_ground_never_starts_a_hold() {
     SurfaceHold h;
     h.update({0, 0.0f, true, false}, 0, Vec3{0.0f, 0.0f, -1.0f});
@@ -307,6 +340,8 @@ int main() {
     a_bad_normal_is_not_remembered();
     the_hold_goes_on_over_tilted_plain_ground();
     tilted_plain_ground_never_starts_a_hold();
+    plain_rock_behind_a_raised_track_lets_go();
+    flush_plain_ground_is_followed_where_it_goes();
     the_boots_stay_on_through_a_state_change_on_the_surface();
     off_the_surface_the_boots_come_off_as_ever();
     a_take_off_asked_for_before_stands();

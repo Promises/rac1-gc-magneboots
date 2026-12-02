@@ -83,20 +83,39 @@ struct LineHit {
     std::int32_t surface = -1;
     // The face's normal.
     Vec3 normal{};
+    // Where the line meets it.
+    Vec3 point{};
 };
 
-// Whether what the ray down at the point ahead found is ground he can go on to. Any face is: the
-// magnetic surface; plain ground tilted past 45 degrees, which the hold goes on over while he walks
-// on it (keeps_tilted); plain ground nearer upright, where the world's gravity holds him. A creature
-// hides what is under it, so it is not the assist's to judge either.
-inline bool ground_ahead(const LineHit& h) { return h.hit; }
+// Whether what the ray down at the point `ahead` (on the plane of the surface, unit normal `n`)
+// found is ground he can go on to: the magnetic surface; off a track near upright (a floor), plain
+// ground near upright, where the world's gravity holds him; and any plain ground no deeper than
+// kFlushStep under the surface's plane: flush with it, which the hold goes on over while he walks on
+// it (keeps_tilted), or rising, which is the game's collision's to deal with; the back of a face is
+// the inside of something solid. Plain ground deeper than that beside a wall or ceiling track (Orxon's
+// ceiling track stands 0.8 proud of the rock) is no ground: he would drop off the track onto it, and
+// the hold lets go there. A creature hides what is under it, so it is not the assist's to judge
+// either.
+inline bool ground_ahead(const LineHit& h, const Vec3& ahead, const Vec3& n) {
+    if (!h.hit) {
+        return false;
+    }
+    if (h.surface == kMagneticGround || h.surface < 0) {
+        return true;
+    }
+    if (n.z >= kUprightNormalZ && h.normal.z >= kUprightNormalZ) {
+        return true;
+    }
+    // The back of a face: the inside of something solid, not a drop.
+    return dot(h.normal, n) < 0.0f || dot(ahead - h.point, n) <= kFlushStep;
+}
 
 // Whether going `dist` along unit `dir` (in the plane of the surface, unit normal `n`) from `pos`
 // keeps ground under him, or meets something the game's collision deals with.
 template <class Ray>
 bool supported(Ray& ray, const Vec3& pos, const Vec3& n, const Vec3& dir, float dist) {
     const Vec3 ahead = pos + dir * dist;
-    if (ground_ahead(ray(ahead + n * kGroundProbeAbove, ahead - n * kGroundProbeBelow))) {
+    if (ground_ahead(ray(ahead + n * kGroundProbeAbove, ahead - n * kGroundProbeBelow), ahead, n)) {
         return true;
     }
     if (ray(pos + n * kWallProbeHeight, ahead + n * kWallProbeHeight).hit) {

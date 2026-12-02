@@ -45,6 +45,12 @@ constexpr int kOffSurfaceFrames = 20;
 // on plain ground within 45 degrees of upright): the pad under the Oltanis elevator (class 685),
 // which he rides upside down at the top of a magnetic track.
 constexpr float kUprightNormalZ = 0.70710678f;
+// ...and only as long as that ground is flush with the surface he was held on: within this of its
+// plane. Plain rock a raised track stands proud of (Orxon's ceiling track by 0.8, the sides of the
+// strips are no magnet either) is not the track: dropped onto it off the track's edge, he falls, as
+// in Going Commando, whose magnet flag wants a magnetic surface under him; held there, he hung on
+// the rock below a ledge he could only jump back up.
+constexpr float kFlushStep = 0.3f;
 
 // While alive, the hero's Magneboots flag reads 0; then it is put back, unless the game set it
 // meanwhile. Nests: an inner one finds it hidden and changes nothing.
@@ -136,6 +142,12 @@ inline bool already_there(std::int32_t asked, std::int32_t current) {
     return asked == kMagnetWalk && current == kRun;
 }
 
+struct Vec3 {
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+
+    float length() const { return std::sqrt(x * x + y * y + z * z); }
+};
+
 struct Probe {
     // The collision type found under him (kMagneticGround for a magnetic surface).
     std::int16_t ground_type;
@@ -145,6 +157,8 @@ struct Probe {
     bool wearing_boots;
     // In a vehicle, as Clank, on a board: the boots do nothing.
     bool in_vehicle;
+    // Where the probe met the ground (its point; nothing found, no matter).
+    Vec3 point{};
 };
 
 // Going Commando's rule: the surface's gravity while a magnetic surface is within kHoldDistance
@@ -153,12 +167,6 @@ inline bool holds(const Probe& p) {
     return p.wearing_boots && !p.in_vehicle && p.ground_type == kMagneticGround && p.ground_distance >= 0.0f &&
            p.ground_distance < kHoldDistance;
 }
-
-struct Vec3 {
-    float x = 0.0f, y = 0.0f, z = 0.0f;
-
-    float length() const { return std::sqrt(x * x + y * y + z * z); }
-};
 
 // Whether a magnetic surface is anywhere on the probe's line under him (its gravity's line, up to
 // 48 units), not only within kHoldDistance: high in a jump over the track he is still above it.
@@ -178,8 +186,17 @@ inline bool keeps_tilted(const Probe& p, int air_frames, const Vec3& normal) {
     return p.wearing_boots && !p.in_vehicle && air_frames == 0 && usable(normal) && normal.z < kUprightNormalZ;
 }
 
+inline float dot3(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// Whether `point` lies within kFlushStep of the plane through `on` with unit normal `normal`.
+inline bool flush(const Vec3& point, const Vec3& on, const Vec3& normal) {
+    const Vec3 d{point.x - on.x, point.y - on.y, point.z - on.z};
+    return std::fabs(dot3(d, normal)) <= kFlushStep;
+}
+
 // The surface's gravity, from one update to the next: on a magnetic surface within kHoldDistance,
-// on any ground tilted past 45 degrees he is on while held (keeps_tilted), and on, with that
+// on any ground tilted past 45 degrees he is on while held (keeps_tilted) flush with the surface
+// (flush, against the plane where it last found it), and on, with that
 // surface's normal, through the air until he lands elsewhere, kAirHoldFrames go by or he has been
 // kOffSurfaceFrames with no magnetic surface under him (over_surface).
 class SurfaceHold {
@@ -187,10 +204,12 @@ public:
     // After his update: what the probe found, his frames in the air and the probe's normal.
     void update(const Probe& probe, int air_frames, const Vec3& normal) {
         m_magnetic = holds(probe);
-        m_found = m_magnetic || (m_active && keeps_tilted(probe, air_frames, normal));
+        m_found = m_magnetic || (m_active && keeps_tilted(probe, air_frames, normal) &&
+                                 flush(probe.point, m_point, m_normal));
         if (m_found) {
             m_active = true;
             m_off_surface = 0;
+            m_point = probe.point;
             if (usable(normal)) {
                 m_normal = normal;
             }
@@ -226,6 +245,8 @@ private:
     bool m_magnetic = false;
     // Updates in a row, in the air and held, with no magnetic surface under him.
     int m_off_surface = 0;
+    // Where the probe last found the surface (or flush ground the hold went on over).
+    Vec3 m_point{};
     Vec3 m_normal{0.0f, 0.0f, 1.0f};
 };
 

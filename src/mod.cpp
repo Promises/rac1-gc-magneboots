@@ -57,6 +57,15 @@ State& state() {
 
 openrac::Memory memory() { return state().mod->memory(); }
 
+mb::Vec3 read_normal(const openrac::Memory& m, std::uint32_t hero) {
+    return {m.read<float>(hero + mb::kGroundNormal), m.read<float>(hero + mb::kGroundNormal + 4),
+            m.read<float>(hero + mb::kGroundNormal + 8)};
+}
+
+mb::Vec3 read_vec3(const openrac::Memory& m, std::uint32_t address) {
+    return {m.read<float>(address), m.read<float>(address + 4), m.read<float>(address + 8)};
+}
+
 // The ground probe of the update that just ran: what is under him and how far.
 mb::Probe probe(const openrac::Memory& m, std::uint32_t hero) {
     const auto feet = m.read<std::uint32_t>(hero + mb::kFeetModel);
@@ -66,16 +75,8 @@ mb::Probe probe(const openrac::Memory& m, std::uint32_t hero) {
         m.read<float>(hero + mb::kGroundDistance),
         boots,
         m.read<std::uint8_t>(hero + mb::kVehicleMode) != 0,
+        read_vec3(m, hero + mb::kGroundPoint),
     };
-}
-
-mb::Vec3 read_normal(const openrac::Memory& m, std::uint32_t hero) {
-    return {m.read<float>(hero + mb::kGroundNormal), m.read<float>(hero + mb::kGroundNormal + 4),
-            m.read<float>(hero + mb::kGroundNormal + 8)};
-}
-
-mb::Vec3 read_vec3(const openrac::Memory& m, std::uint32_t address) {
-    return {m.read<float>(address), m.read<float>(address + 4), m.read<float>(address + 8)};
 }
 
 // The game's collision on a line, the level's faces and the mobys' (a moving magnetic platform is
@@ -91,7 +92,7 @@ struct GameRay {
         if (!mod.collision_line(a, b, out, OPENRAC_LINE_LEVEL | OPENRAC_LINE_MOBYS, ignore) || out.hit == 0) {
             return {};
         }
-        return {true, out.surface, {out.normal[0], out.normal[1], out.normal[2]}};
+        return {true, out.surface, {out.normal[0], out.normal[1], out.normal[2]}, {out.point[0], out.point[1], out.point[2]}};
     }
 };
 
@@ -214,4 +215,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("gc-magneboots", "1.0.4", load)
+OPENRAC_MOD_CPP("gc-magneboots", "1.0.5", load)

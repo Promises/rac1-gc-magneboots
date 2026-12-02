@@ -67,7 +67,7 @@ struct World {
             }
             if (inside) {
                 best_t = t;
-                best = {true, f.surface, f.normal};
+                best = {true, f.surface, f.normal, p};
             }
         }
         return best;
@@ -252,6 +252,45 @@ void a_plain_wall_beside_a_wall_track_is_ground() {
     check(!a.step(in, w, out), "a plain wall beside a wall track: ground, left alone");
 }
 
+// Orxon's ceiling track: a magnetic strip facing down (z = 0, x from -1 to 1), standing 0.8 proud of
+// the plain rock ceiling beside it (z = 0.8), which faces down too.
+World raised_ceiling_track() {
+    const Vec3 down{0.0f, 0.0f, -1.0f};
+    return {{{2, 0.0f, {-1.0f, -100.0f}, {1.0f, 100.0f}, down, kMagneticGround},
+             {2, 0.8f, {-100.0f, -100.0f}, {100.0f, 100.0f}, down, 12}}};
+}
+
+void rock_behind_a_raised_ceiling_track_is_no_ground() {
+    World w = raised_ceiling_track();
+    EdgeAssist a;
+    AssistInput in = running({0.6f, 0.0f, 0.0f}, {kSpeed, 0.0f, 0.0f});
+    in.normal = {0.0f, 0.0f, -1.0f};
+    Vec3 out;
+    check(a.step(in, w, out), "off a raised ceiling track toward the rock 0.8 behind it: an edge");
+    // Running along it, a little toward the edge: turned along it.
+    const float s = std::sin(30.0f * kDegrees), c = std::cos(30.0f * kDegrees);
+    in.velocity = {kSpeed * s, kSpeed * c, 0.0f};
+    check(a.step(in, w, out) && out.x < in.velocity.x && out.y > 0.0f, "turned along the raised track's edge");
+}
+
+void ground_near_the_plane_is_ground() {
+    EdgeAssist a;
+    Vec3 out;
+    // The rock only 0.2 behind the strip (flush enough to walk onto, as the hold does).
+    World w = raised_ceiling_track();
+    w.faces[1].at = 0.2f;
+    AssistInput in = running({0.6f, 0.0f, 0.0f}, {kSpeed, 0.0f, 0.0f});
+    in.normal = {0.0f, 0.0f, -1.0f};
+    check(!a.step(in, w, out), "rock 0.2 behind a ceiling track: flush, ground");
+    // Plain ground rising beside it (nearer to him than the strip): the game's collision's.
+    w.faces[1].at = -0.3f;
+    check(!a.step(in, w, out), "rising plain ground: left to the game");
+    // A floor track over plain floor 0.8 below it: the world's gravity holds him there.
+    World f = track();
+    f.faces.push_back({2, -0.8f, {-100.0f, -100.0f}, {100.0f, 100.0f}, kUp, 0});
+    check(!a.step(running({0.6f, 0.0f, 0.0f}, {kSpeed, 0.0f, 0.0f}), f, out), "a floor track over plain floor: ground");
+}
+
 void the_edge_wrapping_over_is_ground() {
     // A slab: magnetic top (z = 0, x up to 1) and a magnetic side (x = 1, facing +x, down to -2).
     World w = track();
@@ -295,6 +334,8 @@ int main() {
     plain_floor_beside_the_track_is_ground();
     a_plain_wall_beside_a_wall_track_is_ground();
     the_edge_wrapping_over_is_ground();
+    rock_behind_a_raised_ceiling_track_is_no_ground();
+    ground_near_the_plane_is_ground();
     nowhere_to_go_slows_him();
     slow_walking_is_covered();
     if (failures == 0) {

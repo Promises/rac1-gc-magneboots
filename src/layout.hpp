@@ -28,6 +28,8 @@ constexpr std::uint32_t kGroundNormal = 0x270u;
 // gravity). The probe sets it from the ground normal as it ends, so after it finds nothing it points
 // at the world's down, and the next probe looks that way.
 constexpr std::uint32_t kGravityDir = 0x290u;
+// Hero.ground_point: where the ground probe met the ground (cleared when it found nothing).
+constexpr std::uint32_t kGroundPoint = 0x2A0u;
 // Hero.air_frames: frames off the ground, 0 on landing.
 constexpr std::uint32_t kAirFrames = 0x30Eu;
 // Hero.motion.pos: where he stands (his feet; ground_distance is from it).

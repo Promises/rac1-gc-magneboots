@@ -39,8 +39,11 @@ Everything that makes the magnet walk hangs on one flag, the hero's "held by the
   he has been a third of a second with no magnetic surface under him: past the side of a track
   upside down, it lets go and he falls, instead of being pulled on up into the sky;
 - **keeps that gravity on any ground tilted more than 45 degrees** he walks on while held, magnetic
-  or not, as the magnet walk does: the pad under the Oltanis elevator he rides upside down at the
-  top of a magnetic track no longer drops him through it;
+  or not, as long as it is flush with the surface (within 0.3 of its plane): the pad under the
+  Oltanis elevator he rides upside down at the top of a magnetic track no longer drops him through
+  it. Plain rock a raised track stands proud of (Orxon's ceiling track by 0.8) is not the track:
+  off its edge he falls, as in Going Commando, instead of hanging on the rock below a ledge he could
+  only jump back up;
 - leaves the flag to his collision, which uses it to let him walk from the floor up a magnetic wall.
 
 **Edge assist.** The run makes a narrow magnetic track easy to run off, where the slow magnet walk
@@ -48,7 +51,9 @@ made it hard. Running on a magnetic surface, Ratchet looks a few steps ahead wit
 collision; where the ground runs out there, his velocity is turned along the edge to the nearest
 direction that keeps ground under him, losing only the part that went out over it
 (`set_planar_velocity`, before his movement and collision use it). Walls, ramps and the surface
-wrapping over an edge are left to the game. Push straight out over the edge for about a third of a
+wrapping over an edge are left to the game. Plain ground beside a wall or ceiling track counts as
+ground only flush with it: the rock a raised track stands proud of is an edge (until 1.0.5 it was
+taken for ground, so the assist let him run off the outer side of Orxon's sharp ceiling turn). Push straight out over the edge for about a third of a
 second and he steps off. Jumps are never touched. It is the **Edge assist** setting in the
 launcher's Mods tab, on by default.
 

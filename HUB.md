@@ -25,7 +25,8 @@ jump and double jump with X, look and aim in first person with L1, and use your 
 select. Jump off the side of a track and miss it, and Ratchet falls as anywhere else.
 
 **Edge assist.** Running makes a narrow magnetic track easy to run off, so the mod helps: running
-at an edge, Ratchet is turned along it. To step off on purpose, keep pushing straight out over the
+at an edge, Ratchet is turned along it, raised tracks over rock too (as on Orxon and Batalia), so a
+sharp turn taken a little late keeps him on. To step off on purpose, keep pushing straight out over the
 edge for about a third of a second. Jumps are never touched.
 
 ## Settings
