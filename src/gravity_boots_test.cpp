@@ -216,10 +216,40 @@ void flush_plain_ground_is_followed_where_it_goes() {
     }
     h.update({0, 0.0f, true, false, {1.0f + 0.25f, 0.0f, 1.5f}}, 0, wall);
     check(h.active(), "a step of 0.25: flush still");
+    // A plain ledge 0.5 proud of it (toward him, along the normal), as the beams on Drek's Fleet's
+    // underside track: held.
     h.update({0, 0.0f, true, false, {1.25f + 0.5f, 0.0f, 1.5f}}, 0, wall);
-    check(!h.active(), "a step of 0.5 down onto plain ground: let go");
-    check(flush({0.0f, 0.0f, 0.3f}, {}, Vec3{0.0f, 0.0f, 1.0f}) && !flush({0.0f, 0.0f, 0.31f}, {}, Vec3{0.0f, 0.0f, 1.0f}),
-          "flush: within kFlushStep of the plane");
+    check(h.active(), "a ledge 0.5 proud of the surface: held");
+    // From there 0.5 behind it, onto plain rock: let go.
+    h.update({0, 0.0f, true, false, {1.75f - 0.5f, 0.0f, 1.6f}}, 0, wall);
+    check(!h.active(), "a step of 0.5 behind the surface onto plain rock: let go");
+    const Vec3 up{0.0f, 0.0f, 1.0f};
+    check(flush({0.0f, 0.0f, -0.3f}, {}, up) && !flush({0.0f, 0.0f, -0.31f}, {}, up), "flush: at most kFlushStep behind");
+    check(flush({0.0f, 0.0f, 0.6f}, {}, up) && !flush({0.0f, 0.0f, 0.61f}, {}, up), "flush: at most kProudStep in front");
+}
+
+void the_run_moves_as_the_magnet_walk() {
+    // Off his surface or not running: nothing.
+    check(!run_on_surface(false, true, true, 0.0f, 0).glue && !run_on_surface(true, false, true, 0.0f, 3).keep_speed,
+          "not running or not held: left alone");
+    // On a moving platform: put on it, and so on the ground.
+    RunStep step = run_on_surface(true, true, true, 0.1f, 0);
+    check(step.glue && !step.keep_speed, "on a platform (a magnet elevator): put on it");
+    check(run_on_surface(true, true, true, -0.3f, 0).glue, "a little into it: put on it");
+    step = run_on_surface(true, true, true, 3.0f, 4);
+    check(!step.glue && step.keep_speed, "a platform far under him: not pulled onto it, his speed kept in the air");
+    step = run_on_surface(true, true, false, 0.05f, 1);
+    check(!step.glue && step.keep_speed, "a tick off the ground at a seam: his speed kept");
+    check(!run_on_surface(true, true, false, 0.0f, 0).keep_speed, "on the ground: the run's own");
+    // The airborne base: his velocity along the surface, plus his movement along gravity.
+    const Vec3 b = run_air_base({0.1f, 0.0f, 0.02f}, {0.0f, 0.0f, -0.01f}, {0.0f, 0.0f, 1.0f});
+    check(b.x == 0.1f && b.y == 0.0f && std::fabs(b.z + 0.01f) < 1e-6f, "on a floor: x, y kept, z from the resolved part");
+    // On a ceiling, running along x.
+    const Vec3 c = run_air_base({0.0f, 0.12f, 0.03f}, {0.0f, 0.0f, 0.02f}, {0.0f, 0.0f, -1.0f});
+    check(c.y == 0.12f && std::fabs(c.z - 0.02f) < 1e-6f, "on a ceiling: along it kept, the part into it from the resolved");
+    // On a wall facing +x, a little into it.
+    const Vec3 w = run_air_base({0.02f, 0.1f, 0.05f}, {-0.01f, 0.0f, 0.0f}, {2.0f, 0.0f, 0.0f});
+    check(std::fabs(w.x + 0.01f) < 1e-6f && w.y == 0.1f && w.z == 0.05f, "on a wall: the normal need not be unit");
 }
 
 void tilted_plain_ground_never_starts_a_hold() {
@@ -342,6 +372,7 @@ int main() {
     tilted_plain_ground_never_starts_a_hold();
     plain_rock_behind_a_raised_track_lets_go();
     flush_plain_ground_is_followed_where_it_goes();
+    the_run_moves_as_the_magnet_walk();
     the_boots_stay_on_through_a_state_change_on_the_surface();
     off_the_surface_the_boots_come_off_as_ever();
     a_take_off_asked_for_before_stands();

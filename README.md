@@ -39,11 +39,18 @@ Everything that makes the magnet walk hangs on one flag, the hero's "held by the
   he has been a third of a second with no magnetic surface under him: past the side of a track
   upside down, it lets go and he falls, instead of being pulled on up into the sky;
 - **keeps that gravity on any ground tilted more than 45 degrees** he walks on while held, magnetic
-  or not, as long as it is flush with the surface (within 0.3 of its plane): the pad under the
-  Oltanis elevator he rides upside down at the top of a magnetic track no longer drops him through
-  it. Plain rock a raised track stands proud of (Orxon's ceiling track by 0.8) is not the track:
-  off its edge he falls, as in Going Commando, instead of hanging on the rock below a ledge he could
-  only jump back up;
+  or not, as long as it goes on from the surface (no more than 0.3 behind its plane, no more than
+  0.6 proud of it): the pad under the Oltanis elevator he rides upside down at the top of a
+  magnetic track no longer drops him through it, and a jump onto a plain ledge on a track (the
+  beams along Drek's Fleet's underside track) is no fall. Plain rock a raised track stands proud of
+  (Orxon's ceiling track by 0.8) is not the track: off its edge he falls, as in Going Commando,
+  instead of hanging on the rock below a ledge he could only jump back up;
+- **moves his run as the magnet walk moved** where the game's run, written for the world's gravity,
+  does not (`set_planar_velocity`): on a moving platform (Drek's Fleet's flipping magnet elevators)
+  he is put on it every tick, as the magnet walk and his idle states do, instead of the platform
+  turning out from under him; and a tick off the ground (a seam between two track pieces, the next
+  a few hundredths deeper) keeps his speed along the surface instead of stopping him dead, the most
+  likely reason he stuck at the joins until he jumped;
 - leaves the flag to his collision, which uses it to let him walk from the floor up a magnetic wall.
 
 **Edge assist.** The run makes a narrow magnetic track easy to run off, where the slow magnet walk

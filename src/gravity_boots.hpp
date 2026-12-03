@@ -45,12 +45,15 @@ constexpr int kOffSurfaceFrames = 20;
 // on plain ground within 45 degrees of upright): the pad under the Oltanis elevator (class 685),
 // which he rides upside down at the top of a magnetic track.
 constexpr float kUprightNormalZ = 0.70710678f;
-// ...and only as long as that ground is flush with the surface he was held on: within this of its
-// plane. Plain rock a raised track stands proud of (Orxon's ceiling track by 0.8, the sides of the
-// strips are no magnet either) is not the track: dropped onto it off the track's edge, he falls, as
-// in Going Commando, whose magnet flag wants a magnetic surface under him; held there, he hung on
-// the rock below a ledge he could only jump back up.
+// ...and only as long as that ground goes on from the surface he was held on: no deeper behind its
+// plane than kFlushStep, no prouder of it than kProudStep. Plain rock a raised track stands proud of
+// (Orxon's ceiling track by 0.8) is not the track: dropped onto it off the track's edge, he falls, as
+// in Going Commando, whose magnet flag wants a magnetic surface under him; held there, he hung on the
+// rock below a ledge he could only jump back up. A plain ledge on the track (the beams 0.52 proud of
+// Drek's Fleet's underside track, the platform 0.5 proud at the end of Batalia's) holds him as the
+// magnet walk would (its gravity is the surface's whatever the ground): a jump onto one is no fall.
 constexpr float kFlushStep = 0.3f;
+constexpr float kProudStep = 0.6f;
 
 // While alive, the hero's Magneboots flag reads 0; then it is put back, unless the game set it
 // meanwhile. Nests: an inner one finds it hidden and changes nothing.
@@ -188,10 +191,12 @@ inline bool keeps_tilted(const Probe& p, int air_frames, const Vec3& normal) {
 
 inline float dot3(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-// Whether `point` lies within kFlushStep of the plane through `on` with unit normal `normal`.
+// Whether `point` goes on from the plane through `on` with unit normal `normal` (pointing at him):
+// at most kFlushStep behind it, at most kProudStep in front of it.
 inline bool flush(const Vec3& point, const Vec3& on, const Vec3& normal) {
     const Vec3 d{point.x - on.x, point.y - on.y, point.z - on.z};
-    return std::fabs(dot3(d, normal)) <= kFlushStep;
+    const float offset = dot3(d, normal);
+    return offset >= -kFlushStep && offset <= kProudStep;
 }
 
 // The surface's gravity, from one update to the next: on a magnetic surface within kHoldDistance,
@@ -249,5 +254,59 @@ private:
     Vec3 m_point{};
     Vec3 m_normal{0.0f, 0.0f, 1.0f};
 };
+
+// The run on a magnetic surface, moved as the magnet walk (state 0x3F) it stands in for: the game's
+// run (hero_update_movement, its RUN case) is written for the world's gravity, and two of its lines
+// do something else under the surface's.
+//
+// On a moving platform (Drek's Fleet's flipping magnet elevators, class 1380) the magnet walk puts
+// him on the ground point the probe found on it every tick (with ground_moby set: position, ground
+// distance 0, no frames in the air), as his idle states do on magnetic ground; the run does not, so
+// the platform turned out from under him, and a crouch (an idle state) put him back on it.
+//
+// In the air, the run takes his velocity from resolved_velocity_z (the part of last tick's movement
+// along his gravity) plus gravity (add_hero_gravity_offset): under the world's gravity that replaces
+// only the z of the velocity it has just set along the ground, under the surface's (case 1) all of
+// it, and he stops dead for every tick off the ground. A seam between two track pieces is such a
+// tick: the next piece sits a few hundredths deeper (Drek's Fleet's at 0.046 and 0.032), past the
+// probe's 0.02, and the magnet walk, which starts from resolved_velocity (all of last tick's
+// movement), carries on over it where the run stalls; a jump, whose air movement keeps his speed,
+// takes him over.
+//
+// Within this of a moving platform under him, he is put on it.
+constexpr float kGlueDistance = 0.5f;
+
+struct RunStep {
+    // Put him on the ground point (the platform under him).
+    bool glue = false;
+    // Off the ground: keep his run's velocity along the surface (run_air_base).
+    bool keep_speed = false;
+};
+
+// What the run needs this tick: running (states 2, 0x73), held by the surface's gravity, a moby
+// under him (ground_moby) at `ground_distance`, and his frames in the air.
+inline RunStep run_on_surface(bool running, bool held, bool on_moby, float ground_distance, int air_frames) {
+    RunStep step;
+    if (!running || !held) {
+        return step;
+    }
+    step.glue = on_moby && std::fabs(ground_distance) <= kGlueDistance;
+    step.keep_speed = !step.glue && air_frames != 0;
+    return step;
+}
+
+// What to put in resolved_velocity_z so that the run's airborne line (velocity = that + gravity) keeps
+// what it means under the world's gravity: his velocity along the surface (plane of unit `normal`), as
+// the run just set it, plus the part of his movement along his gravity (`along_gravity`).
+inline Vec3 run_air_base(const Vec3& velocity, const Vec3& along_gravity, const Vec3& normal) {
+    const float l = normal.length();
+    if (!(l > 0.0f)) {
+        return along_gravity;
+    }
+    const Vec3 n{normal.x / l, normal.y / l, normal.z / l};
+    const float out = dot3(velocity, n);
+    return {velocity.x - n.x * out + along_gravity.x, velocity.y - n.y * out + along_gravity.y,
+            velocity.z - n.z * out + along_gravity.z};
+}
 
 }  // namespace magneboots

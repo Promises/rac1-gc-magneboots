@@ -22,7 +22,9 @@ the surface. The item keeps its name.
 
 Nothing new to learn: on a magnetic surface, play as you would on any ground. Run with the stick,
 jump and double jump with X, look and aim in first person with L1, and use your weapons and quick
-select. Jump off the side of a track and miss it, and Ratchet falls as anywhere else.
+select. Jump off the side of a track and miss it, and Ratchet falls as anywhere else. He stays on
+moving magnetic platforms (Drek's Fleet's flipping lifts) while he runs, and keeps his speed over
+the joins between track pieces.
 
 **Edge assist.** Running makes a narrow magnetic track easy to run off, so the mod helps: running
 at an edge, Ratchet is turned along it, raised tracks over rock too (as on Orxon and Batalia), so a

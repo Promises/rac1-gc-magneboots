@@ -17,9 +17,11 @@
 //                                       (SurfaceHold)
 //   rac1.player.update_equipped_items   his items, flag hidden: no lock on weapons or quick select (a
 //                                       state change his weapons make in it is told the flag as set)
-//   rac1.player.set_planar_velocity     the edge assist (edge_assist.hpp, setting "edge_assist"):
-//                                       his run's velocity on a magnetic surface, just set, turned
-//                                       along an edge ahead before his movement and collision use it
+//   rac1.player.set_planar_velocity     his run on a magnetic surface, just set: moved as the magnet
+//                                       walk moves (put on a moving platform under him, his speed kept
+//                                       off the ground: run_on_surface), and the edge assist
+//                                       (edge_assist.hpp, setting "edge_assist") turning it along an
+//                                       edge ahead, before his movement and collision use it
 // enter_move_state, resolve_gravity_mode and update_equipped_items need mod interface 1.22 or
 // later; a game without them refuses the mod with the reason. The edge assist's collision rays
 // (collision_line) need 1.17.
@@ -127,6 +129,33 @@ void assist_at_edges() {
     }
 }
 
+void write_vec3(const openrac::Memory& m, std::uint32_t address, const mb::Vec3& v) {
+    m.write(address, v.x);
+    m.write(address + 4, v.y);
+    m.write(address + 8, v.z);
+}
+
+// After the run has set his velocity along the ground (Hero_SetPlanarVelocity), held by the surface's
+// gravity: what the magnet walk does there and the run does not (gravity_boots.hpp, run_on_surface).
+void run_as_the_magnet_walk() {
+    State& s = state();
+    const openrac::Memory m = memory();
+    const std::uint32_t hero = s.disc.hero;
+    const std::int32_t hero_state = m.read<std::int32_t>(hero + mb::kHeroState);
+    const mb::RunStep step = mb::run_on_surface(
+        hero_state == mb::kRun || hero_state == mb::kRunToo, s.hold.active(), m.read<std::uint32_t>(hero + mb::kGroundMoby) != 0,
+        m.read<float>(hero + mb::kGroundDistance), m.read<std::int16_t>(hero + mb::kAirFrames));
+    if (step.glue) {
+        write_vec3(m, hero + mb::kPosition, read_vec3(m, hero + mb::kGroundPoint));
+        m.write(hero + mb::kGroundDistance, 0.0f);
+        m.write(hero + mb::kAirFrames, std::int16_t{0});
+    } else if (step.keep_speed) {
+        write_vec3(m, hero + mb::kResolvedVelocityZ,
+                   mb::run_air_base(read_vec3(m, hero + mb::kVelocity), read_vec3(m, hero + mb::kResolvedVelocityZ),
+                                    s.hold.normal()));
+    }
+}
+
 void load(openrac::Mod& mod) {
     if (mod.game() != "rac1") {
         throw openrac::Error("this mod is for Ratchet & Clank");
@@ -201,6 +230,7 @@ void load(openrac::Mod& mod) {
     // clips it, adds gravity and his collision moves him by it, all in the same tick.
     mod.hook<rac1::Hero_SetPlanarVelocity>([](auto original, float angle) {
         original(angle);
+        run_as_the_magnet_walk();
         assist_at_edges();
     });
 
@@ -215,4 +245,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("gc-magneboots", "1.0.5", load)
+OPENRAC_MOD_CPP("gc-magneboots", "1.0.6", load)

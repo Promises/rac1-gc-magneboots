@@ -30,6 +30,12 @@ constexpr std::uint32_t kGroundNormal = 0x270u;
 constexpr std::uint32_t kGravityDir = 0x290u;
 // Hero.ground_point: where the ground probe met the ground (cleared when it found nothing).
 constexpr std::uint32_t kGroundPoint = 0x2A0u;
+// Hero.ground_moby: the moby the ground probe found under him (0 for the level's own ground).
+constexpr std::uint32_t kGroundMoby = 0x2FCu;
+// Hero.motion.resolved_velocity: last tick's movement as his collision let it be; resolved_velocity_z,
+// its part along his gravity (the run's airborne velocity starts from it).
+constexpr std::uint32_t kResolvedVelocity = 0x110u;
+constexpr std::uint32_t kResolvedVelocityZ = 0x120u;
 // Hero.air_frames: frames off the ground, 0 on landing.
 constexpr std::uint32_t kAirFrames = 0x30Eu;
 // Hero.motion.pos: where he stands (his feet; ground_distance is from it).
