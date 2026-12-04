@@ -319,6 +319,54 @@ void slow_walking_is_covered() {
     check(a.step(running({0.75f, 0.0f, 0.0f}, {0.01f, 0.0f, 0.0f}), w, out), "a slow walk at the edge: turned");
 }
 
+// Batalia's wall strip at (263, 260, 44.5), turned to face -y: a magnetic strip 1.5 high (z from 0
+// to 1.5) on the side of a beam that ends at x = 0, and the curl up to the ceiling track leaving it
+// at that end at a right angle (x from 0 to 1.5, up from z = 1.5). Off the strip's bottom and the
+// beam's end there is nothing.
+World batalia_beam_end() {
+    const Vec3 out{0.0f, -1.0f, 0.0f};
+    return {{{1, 0.0f, {0.0f, 0.0f}, {100.0f, 1.5f}, out, kMagneticGround},
+             {1, 0.0f, {0.0f, 1.5f}, {1.5f, 5.0f}, out, kMagneticGround}}};
+}
+
+AssistInput on_the_beam(const Vec3& pos, const Vec3& velocity) {
+    AssistInput in = running(pos, velocity);
+    in.normal = {0.0f, -1.0f, 0.0f};
+    return in;
+}
+
+void the_track_turning_under_a_held_stick_holds_him_longer() {
+    World w = batalia_beam_end();
+    EdgeAssist a;
+    Vec3 out;
+    // Along the strip toward the beam's end: clear.
+    const Vec3 west{-kSpeed, 0.0f, 0.0f};
+    check(!a.step(on_the_beam({3.0f, 0.0f, 0.75f}, west), w, out), "along the beam: left alone");
+    // At its end, 0.3 from it, the same stick: the way on is up the curl, 75 degrees round.
+    const AssistInput at_end = on_the_beam({0.3f, 0.0f, 0.75f}, west);
+    check(a.step(at_end, w, out) && out.z > 0.0f, "at the beam's end: turned up the curl");
+    int held = 1;
+    while (held < kSteadyReleaseTicks + 5 && a.step(at_end, w, out)) {
+        ++held;
+    }
+    check(held == kSteadyReleaseTicks - 1, "the stick held as it was: kSteadyReleaseTicks to turn it");
+    check(a.released(), "held on into the beam's end: let go");
+}
+
+void a_stick_turned_off_the_beam_lets_go_as_before() {
+    World w = batalia_beam_end();
+    EdgeAssist a;
+    Vec3 out;
+    check(!a.step(on_the_beam({3.0f, 0.0f, 0.75f}, {-kSpeed, 0.0f, 0.0f}), w, out), "along the beam: left alone");
+    // The stick turned down, off the strip's bottom edge.
+    const AssistInput down = on_the_beam({3.0f, 0.0f, 0.3f}, {0.0f, 0.0f, -kSpeed});
+    int held = 0;
+    while (held < kReleaseTicks + 5 && a.step(down, w, out)) {
+        ++held;
+    }
+    check(held == kReleaseTicks - 1, "a turned stick: let go after kReleaseTicks");
+}
+
 }  // namespace
 
 int main() {
@@ -338,6 +386,8 @@ int main() {
     ground_near_the_plane_is_ground();
     nowhere_to_go_slows_him();
     slow_walking_is_covered();
+    the_track_turning_under_a_held_stick_holds_him_longer();
+    a_stick_turned_off_the_beam_lets_go_as_before();
     if (failures == 0) {
         std::printf("edge_assist: all passed\n");
     }

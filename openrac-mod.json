@@ -2,7 +2,7 @@
   "format": 2,
   "id": "gc-magneboots",
   "name": "Going Commando Magneboots",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "author": "Henning Berge",
   "description": "Going Commando's Gravity Boots in place of the Magneboots: on magnetic surfaces Ratchet walks, runs, jumps and fights as on any ground, and a jump comes back down onto the surface. Needs OpenRAC with mod interface 1.22.",
   "license": "MIT",
@@ -28,6 +28,29 @@
       "type": "bool",
       "default": true,
       "description": "A hidden help on narrow magnetic tracks: running at an edge, Ratchet is turned along it; keep pushing out over it and he steps off."
+    },
+    {
+      "key": "wide_tracks",
+      "name": "Wider tracks",
+      "type": "bool",
+      "default": true,
+      "description": "Magnetic tracks a little wider than they look: Ratchet can run past either edge of a strip by the width below, on ground only the boots see (the track does not look wider)."
+    },
+    {
+      "key": "wing_width",
+      "name": "Wider tracks: width",
+      "type": "float",
+      "default": 0.2,
+      "min": 0.0,
+      "max": 2.5,
+      "description": "How far past each edge of a magnetic strip the wider tracks go. 0.2 (the default) makes Batalia's 1.5 strip 1.9 wide; 1.1 matches Going Commando's usual 3.7."
+    },
+    {
+      "key": "hard_stop",
+      "name": "Stop dead",
+      "type": "bool",
+      "default": true,
+      "description": "Let go of the stick on a magnetic surface and Ratchet stops where he is, rather than sliding to a halt along the way he was running."
     }
   ]
 }

@@ -52,6 +52,13 @@ constexpr float kBlockedSpeedScale = 0.2f;
 constexpr float kPushOutDegrees = 60.0f;
 // ...and this many ticks of it in a row (about 0.3 s at 60 a second) let him go.
 constexpr int kReleaseTicks = 18;
+// Unless the stick has not moved since the way ahead was last clear (within kRearmStickDegrees):
+// then it is the track that turned under him, not him pushing off it, and he is given this long
+// (about 0.4 s; 0.8 s held too long in play) to turn the stick after it. Batalia's wall strip (1.5
+// wide, the side of a beam) meets the curl down from its ceiling track at a right angle at (263, 260,
+// 44.5): run along it into the beam's end, the way on is 90 degrees up the wall, which only a turned
+// stick finds; held for 0.3 s, he was let go off the end of the beam.
+constexpr int kSteadyReleaseTicks = 24;
 // Let go, the assist is back once the way ahead has had ground under it for this many ticks in a
 // row, the stick turns this far from where it pointed at the let go (or is let go of), or he
 // leaves the ground or the magnetic surface.
@@ -177,6 +184,8 @@ public:
         }
         if (clear) {
             m_push_ticks = 0;
+            m_clear_stick = stick_length(in) >= kStickDeadZone;
+            m_clear_stick_angle = stick_angle(in);
             return false;
         }
 
@@ -206,6 +215,7 @@ public:
         m_push_ticks = 0;
         m_clear_ticks = 0;
         m_released = false;
+        m_clear_stick = false;
     }
 
     bool released() const { return m_released; }
@@ -221,7 +231,7 @@ private:
             m_push_ticks = 0;
             return false;
         }
-        if (++m_push_ticks < kReleaseTicks) {
+        if (++m_push_ticks < (stick_steady(in) ? kSteadyReleaseTicks : kReleaseTicks)) {
             return false;
         }
         m_released = true;
@@ -230,19 +240,30 @@ private:
         return true;
     }
 
+    // Whether `angle` is more than kRearmStickDegrees from where the stick points now.
+    static bool turned_from(const AssistInput& in, float angle) {
+        const float diff = std::remainder(stick_angle(in) - angle, 2.0f * 3.14159265f);
+        return std::fabs(diff) > kRearmStickDegrees * kDegrees;
+    }
+
     // Whether the stick has been let go of or turned well away from where it pointed at the let go.
     bool stick_turned(const AssistInput& in) const {
-        if (stick_length(in) < kStickDeadZone) {
-            return true;
-        }
-        const float diff = std::remainder(stick_angle(in) - m_release_stick, 2.0f * 3.14159265f);
-        return std::fabs(diff) > kRearmStickDegrees * kDegrees;
+        return stick_length(in) < kStickDeadZone || turned_from(in, m_release_stick);
+    }
+
+    // Whether the stick, held, points where it did the last tick the way ahead was clear: the track
+    // ran out or turned under him, he did not turn off it.
+    bool stick_steady(const AssistInput& in) const {
+        return m_clear_stick && stick_length(in) >= kStickDeadZone && !turned_from(in, m_clear_stick_angle);
     }
 
     int m_push_ticks = 0;
     int m_clear_ticks = 0;
     bool m_released = false;
     float m_release_stick = 0.0f;
+    // The stick on the last tick the way ahead was clear (if held then).
+    bool m_clear_stick = false;
+    float m_clear_stick_angle = 0.0f;
     // The side (+1 or -1 about the normal) the last turn went to.
     int m_side = 1;
 };

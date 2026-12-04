@@ -38,3 +38,8 @@ add_test(NAME gravity_boots COMMAND gc_magneboots_test)
 add_executable(gc_magneboots_edge_assist_test src/edge_assist_test.cpp)
 target_compile_features(gc_magneboots_edge_assist_test PRIVATE cxx_std_17)
 add_test(NAME edge_assist COMMAND gc_magneboots_edge_assist_test)
+
+# The wider tracks (ctest too).
+add_executable(gc_magneboots_wide_tracks_test src/wide_tracks_test.cpp)
+target_compile_features(gc_magneboots_wide_tracks_test PRIVATE cxx_std_17)
+add_test(NAME wide_tracks COMMAND gc_magneboots_wide_tracks_test)

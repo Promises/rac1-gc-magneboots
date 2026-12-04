@@ -94,6 +94,8 @@ void the_surface_holds_within_2_5() {
     check(!holds({kMagneticGround, 0.0f, false, false}), "no boots");
     check(!holds({kMagneticGround, 0.0f, true, true}), "in a vehicle");
     check(!holds({kMagneticGround, -1.0f, true, false}), "a bad distance");
+    // Running, his gravity sinks him 0.015 into the surface before the probe looks.
+    check(holds({kMagneticGround, -0.015f, true, false}), "sunk into it by his gravity's push: held");
 }
 
 void the_hold_lasts_through_a_jump_until_landing() {

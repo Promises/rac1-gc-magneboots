@@ -164,17 +164,26 @@ struct Probe {
     Vec3 point{};
 };
 
+// How far into the surface the probe may find him and he is still on it, not past it. On the ground
+// his gravity pushes him into the surface every tick (54 dt^2 along its normal, 0.015 at 60 a second),
+// the probe after his move finds the surface over his feet (a negative ground_distance) and the game
+// puts him back on it after the probe (correct_hero_ground_penetration), leaving the distance as it
+// was. Read at 0 or more only, a run on a magnetic surface never held him: only a stop (his idle
+// states put him on the ground point, at 0) did, and the hold went on over steep ground (keeps_tilted)
+// only once it was on.
+constexpr float kSinkTolerance = 0.1f;
+
 // Going Commando's rule: the surface's gravity while a magnetic surface is within kHoldDistance
-// under him, in the air too.
+// under him, in the air too (or he is sunk into it by less than kSinkTolerance).
 inline bool holds(const Probe& p) {
-    return p.wearing_boots && !p.in_vehicle && p.ground_type == kMagneticGround && p.ground_distance >= 0.0f &&
-           p.ground_distance < kHoldDistance;
+    return p.wearing_boots && !p.in_vehicle && p.ground_type == kMagneticGround &&
+           p.ground_distance > -kSinkTolerance && p.ground_distance < kHoldDistance;
 }
 
 // Whether a magnetic surface is anywhere on the probe's line under him (its gravity's line, up to
 // 48 units), not only within kHoldDistance: high in a jump over the track he is still above it.
 inline bool over_surface(const Probe& p) {
-    return !p.in_vehicle && p.ground_type == kMagneticGround && p.ground_distance >= 0.0f;
+    return !p.in_vehicle && p.ground_type == kMagneticGround && p.ground_distance > -kSinkTolerance;
 }
 
 // A normal the game can pull against: about unit length.

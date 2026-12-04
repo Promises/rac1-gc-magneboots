@@ -28,14 +28,25 @@ the joins between track pieces.
 
 **Edge assist.** Running makes a narrow magnetic track easy to run off, so the mod helps: running
 at an edge, Ratchet is turned along it, raised tracks over rock too (as on Orxon and Batalia), so a
-sharp turn taken a little late keeps him on. To step off on purpose, keep pushing straight out over the
-edge for about a third of a second. Jumps are never touched.
+sharp turn taken a little late keeps him on. Where the track itself turns a right angle (Batalia's
+beam end), he waits a moment longer for you to turn the stick. To step off on purpose, keep pushing
+straight out over the edge for about a third of a second. Jumps are never touched.
+
+**Wider tracks.** Ratchet & Clank's magnetic tracks are narrower than Going Commando's, so the mod
+gives every magnetic strip a little invisible extra width on each side: you can step a bit past the
+visible edge and still be held. The extra width is a setting (0.2 by default).
+
+**Stop dead.** Let go of the stick on a magnetic surface and Ratchet stops where he is, instead of
+sliding on along the way he was running.
 
 ## Settings
 
 | Setting | Default | Choices | What it does |
 |---|---|---|---|
 | Edge assist | On | On, Off | On narrow magnetic tracks, running at an edge turns Ratchet along it; keep pushing out over it and he steps off. |
+| Wider tracks | On | On, Off | Magnetic strips a little wider than they look: Ratchet can go past either edge by the width below. |
+| Wider tracks: width | 0.2 | 0 to 2.5 | How far past each edge the wider tracks go (1.1 is about Going Commando's width). |
+| Stop dead | On | On, Off | Let go of the stick on a magnetic surface and Ratchet stops where he is. |
 
 ## Requirements
 

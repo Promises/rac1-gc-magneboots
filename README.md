@@ -16,7 +16,10 @@ of that: its magnetic surfaces are plain ground with their own gravity.
 
 **Needs OpenRAC with mod interface 1.22 or later**, for three hook points it uses
 (`rac1.player.enter_move_state`, `rac1.player.resolve_gravity_mode`,
-`rac1.player.update_equipped_items`); the edge assist uses the game's collision query (1.17). Until a release has it, that is the launcher's
+`rac1.player.update_equipped_items`); the edge assist uses the game's collision query (1.17), the
+wider tracks the collision triangles (1.12), and both those and the stop dead use
+`rac1.player.update_movement` where the game has it (without it the mod still loads, and puts his
+rotation back on a wing as the tick began). Until a release has it, that is the launcher's
 **Dev** update channel (Settings); the launcher holds the mod back on an older one rather than
 install something that cannot load. It is built against the SDK's source at a commit of OpenRAC's
 `develop` (`sdk.lock`), back to a released SDK once there is one.
@@ -63,6 +66,36 @@ ground only flush with it: the rock a raised track stands proud of is an edge (u
 taken for ground, so the assist let him run off the outer side of Orxon's sharp ceiling turn). Push straight out over the edge for about a third of a
 second and he steps off. Jumps are never touched. It is the **Edge assist** setting in the
 launcher's Mods tab, on by default.
+
+Where the track turns under him rather than him turning off it (the stick held as it was when the
+way ahead was last clear), he is held for about 0.4 s instead of 0.3, time to turn the stick: on
+Batalia the wall strip on the side of a beam meets the curl up to the ceiling at a right angle, and
+run into the beam's end the way on is 90 degrees up the wall.
+
+**Wider tracks.** Going Commando's magnetic tracks are about twice as wide as Ratchet & Clank's
+(by their collision, a median strip of 3.7 against 1.8; Batalia's is 1.5). A mod cannot change the
+level's collision, so the mod keeps strips of its own: past each free edge of a magnetic face (no
+face of any kind goes on from it) a "wing" in the face's plane, **Wider tracks: width** wide (0.2 by
+default, tuned in play; 1.1 would match Going Commando), made at run time from the collision around
+him (`collision_triangles`; the level's own faces, not a moving platform's) and made again as he
+goes. That call reads the collision cell by cell, so a face that spans several 4-unit cells comes
+once for each, and gives the corners in the game's winding, its normal pointing into the surface;
+both are undone before the edges are looked at. The game's collision never sees a wing, so after
+the ground probe (`update_motion_input`) the mod puts him on one as the probe puts him on ground it
+found: where his move took him, on the wing's plane, with the probe's fields (ground type, point,
+normal, distance, frames in the air) written as for magnetic ground, his movement along the
+surface kept and his rotation as his turn left it before the tilt (`update_movement`; the tilt
+toward the world's up that the empty probe starts would otherwise turn him on a tilted wing). Real
+ground the probe finds facing within 60 degrees of the surface is the game's; the side face of the
+strip itself (on Batalia's curl at 88 degrees to it) is not, and does not keep him off the wing. The
+edge assist's look ahead sees the wings, so it turns him at their edge. It is the **Wider tracks**
+setting, on by default.
+
+**Stop dead.** The game's stop bleeds his run's speed off along the way he ran, in the plane his run
+was in; on a curl or a slope that plane has turned by the time it has bled off, and the slide goes
+somewhere unexpected. Held to a magnetic surface and on the ground, in the stop and the stand his
+movement along the surface goes (his velocity and the stop's move impulse), and he stops where he
+let go of the stick. It is the **Stop dead** setting, on by default.
 
 ## Build
 

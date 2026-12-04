@@ -44,6 +44,33 @@ constexpr std::uint32_t kPosition = 0x80u;
 // ground speed (along his facing in the surface's frame on a magnetic surface); his state's movement
 // then clips it and adds gravity, and his collision moves him by it.
 constexpr std::uint32_t kVelocity = 0xE0u;
+// What the mod writes to stand him on a wing (wide_tracks.hpp) as the ground probe
+// (update_hero_ground_contact_and_surface_slopes) would on ground it found:
+// Hero.motion.rot: his rotation (z the yaw), and its spring's velocity; the tilt eases it toward the
+// ground normal after the probe, so with the probe finding nothing it tips him to the world's up.
+constexpr std::uint32_t kRotation = 0x90u;
+constexpr std::uint32_t kRotationSpring = 0xA0u;
+// Hero.motion.displacement: this tick's movement.
+constexpr std::uint32_t kDisplacement = 0x100u;
+// Hero.last_ground_point: ground_point, kept while he is on the ground.
+constexpr std::uint32_t kLastGroundPoint = 0x2B0u;
+// Hero.ground_z: ground_point.z. Hero.ground_slope: the ground's tilt from his gravity.
+constexpr std::uint32_t kGroundZ = 0x2D8u;
+constexpr std::uint32_t kGroundSlope = 0x2E0u;
+// Hero.grounded_frames: frames on the ground (0 in the air).
+constexpr std::uint32_t kGroundedFrames = 0x300u;
+// Hero.frames_off_ground: 0 when the probe found ground within 0.02 (the camera and the magnet flag
+// read it).
+constexpr std::uint32_t kFramesOffGround = 0x30Cu;
+
+// Hero.move_impulse: a displacement for one frame, added to his place by his move and cleared there
+// (the stop's slide to a halt is one: build_scaled_hero_move_impulse in the STOP state).
+constexpr std::uint32_t kMoveImpulse = 0x920u;
+// Hero states (games/rac1/ntsc-decomp/include/rnc/hero/hero_state.h): standing, and the stop after
+// a run (his speed bleeding off along the way he ran).
+constexpr std::int32_t kIdle = 0x0;
+constexpr std::int32_t kStop = 0x3;
+
 // Hero.stick_x, stick_y: the stick (the d-pad when the stick is idle).
 constexpr std::uint32_t kStick = 0x1D20u;
 // Hero.moby: his moby (its slot passed over by the assist's collision rays).
